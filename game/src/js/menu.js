@@ -47,7 +47,7 @@ var smenu=[
     t:"Classroom Learning 404",
   },
   {
-    t:"Discover the fundimental magical forces with Master Zenita",
+    t:"Discover the basics with Master Zendaro",
 
   },
   {
@@ -95,7 +95,7 @@ var fmenu=[
 
 var fmenu1=[
   {
-    t:"The Students Rooms",
+    t:"The Student Rooms",
   },
   {
     t:"Not the happiest bunch but they're the only classmates you have.",
@@ -236,12 +236,53 @@ function animateOffset(e,len,off)
   requestAnimationFrame(al)
 }
 
+// The portrait title illustration uses the same pen strokes as the duel.
+function drawCrest() {
+  const crest = document.getElementById('crest');
+  [0, 1].forEach(team => {
+    const mage = mkgo('A', team, 0, 0);
+    const pose = team ? [2, 104, 203] : [1, 103, 202];
+    pose.concat(pose.map(n => n + 1000)).forEach((n,i) => {
+      setCurve(mage, i, curves.A[n].curve);
+    });
+    mage.el.setAttribute('transform', 'translate(' + (team ? 250 : 70) + ' 2)');
+    crest.appendChild(mage.el);
+  });
+}
+
+// Share commands and deck choices with the curved landscape menu.
+function showFolio(menu) {
+  const folio = document.getElementById('folio');
+  const choices = document.getElementById('choices');
+  const main = menu === mainmenu;
+  folio.classList.toggle('cover', main);
+  folio.querySelector('h1').textContent = main ? 'Magik - 404' : menu[0].t;
+  folio.querySelector('p').textContent = main ? 'A tactical game of magical duels' : menu[1].t;
+  choices.textContent = '';
+  menu.filter(item => item.cmd).forEach((item, index) => {
+    const back = item.t.startsWith('back');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = back ? 'back' : 'option';
+    button.textContent = item.t.replace(' * ', ' · ');
+    if (back) button.textContent = item.t.includes('PRACTICE') ? '‹ Practice Halls' : '‹ Main menu';
+    if (main) button.textContent = ['Learn to duel', 'Practice halls', 'Two players'][index];
+    button.onclick = item.cmd;
+    choices.appendChild(button);
+  });
+  folio.scrollTop = 0;
+}
+
 let lMenu=null;
 
 function showMenu(m)
 {
   if (!m) m=lMenu;
   lMenu=m;
+  document.getElementById('full').classList.remove('duel');
+  clearTimeout(msgto);
+  document.getElementById('msg').className = '';
+  showFolio(m === startmenu ? mainmenu : m);
   moveCam(500,1000,200,1000);
   //find the menu
   let me=document.getElementById("menu");
@@ -253,39 +294,27 @@ function showMenu(m)
     let e = df.querySelector('text');
     tp.innerHTML=mi.t;
     tp.setAttribute("href","#tp"+i);
-    tp.onclick=()=>{
-      mi.cmd();
-    }
+    if (mi.cmd) tp.onclick = mi.cmd;
     me.appendChild(e);
     animateOffset(tp,1000,(i>1)?(i*200+500):0);
   })
 }
 
 
-let msgto=0;
+let msgto;
 function msg(txt,tm,cls)
 {
-  let d=document.getElementById('msg');
-
-  if (msgto) {
-    clearTimeout(msgto);
-    d.classList.remove('act');
-  }
-  setTimeout(()=>{
-    d.innerHTML=txt;
-    d.classList.add('act',cls);
-  },10);
-  msgto=setTimeout(()=>{
-    d.classList.remove('act',cls);
-  },tm);
+  const d = document.getElementById('msg');
+  clearTimeout(msgto);
+  d.textContent = txt;
+  d.className = 'act ' + cls;
+  msgto = setTimeout(() => d.className = '', tm);
 }
 
-
-var _fullScreenAttempt=0
 function fullScreen() {
-  if (_fullScreenAttempt) return;
-  var docEl = window.document.documentElement;
-  var requestFullScreen = docEl.requestFullscreen || docEl.mozRequestFullScreen || docEl.webkitRequestFullScreen || docEl.msRequestFullscreen;
-  requestFullScreen.call(docEl);
-  _fullScreenAttempt+=1;
+  // Embedded games and iPhones may not offer fullscreen.
+  const root = document.documentElement;
+  if (document.fullscreenEnabled && root.requestFullscreen) {
+    root.requestFullscreen().catch(() => {});
+  }
 }

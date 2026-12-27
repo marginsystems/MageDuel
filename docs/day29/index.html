@@ -5,7 +5,7 @@
   <meta charset="utf-8">
   <title>MAGIK-404</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="stylesheet" href="style.min.css?22">
+  <link rel="stylesheet" href="style.css?v=6c2c374582f0">
 </head>
 
 <body onload='start()'>
@@ -73,14 +73,14 @@
     </svg>
   </template>
   <template id=Card_tem>
-    <div class=card>
+    <button type="button" class=card disabled>
       <span class=name></span>
-      <svg viewBox="-50 0 100 100">
+      <svg viewBox="-50 0 100 100" aria-hidden="true">
         <g>
           <path d="M0,10 Q20,30 0,50" />
         </g>
       </svg>
-    </div>
+    </button>
   </template>
   <template id=Menu_tem>
     <svg>
@@ -97,15 +97,30 @@
       </div>
 
       <div class=hb>
-        <div>HEALTH</div>
+        <div class=health>HEALTH</div>
         <div class=hbf></div>
       </div>
     </div>
   </template>
-  <div id=warning>Please turn your device landscape to play MAGE 404</div>
   <div id=full tabindex="0">
-    <div id=msg>
-      Message Space
+    <nav id="folio" aria-label="Magik University">
+      <div class="school">Magik University</div>
+      <svg id="crest" viewBox="0 0 320 112" aria-hidden="true">
+        <g fill="none" stroke="currentColor">
+          <path d="M100 70a60 60 0 0 1 120 0 M112 70a48 48 0 0 1 96 0 M160 1v16 M145 10l3 9 M175 10l-3 9" />
+          <path d="M6 103q55 -6 110 0l-88 4z M314 103q-55 -6 -110 0l88 4z" />
+        </g>
+        <path fill="#a25027" d="M160 29l4 21 12 -7 -8 12 49 5 -49 3 8 11 -12 -7 -4 22 -4 -22 -12 7 8 -11 -49 -3 49 -5 -8 -12 12 7z" />
+      </svg>
+      <h1></h1>
+      <p></p>
+      <div id="choices"></div>
+      <small>By elementalsystems</small>
+    </nav>
+    <div id="round">
+      <button type="button" id="leave">‹ Menu</button>
+      <div id="msg" role="status" aria-label="Duel updates"></div>
+      <span id="hint"></span>
     </div>
     <svg viewBox="-20 -10 1000 500" class=wld id=wld preserveAspectRatio="none">
       <defs>
@@ -144,7 +159,7 @@
       </g>
     </svg>
   </div>
-  <script src="scripts.min.js?23"></script>
+  <script src="scripts.min.js?v=42048da33182"></script>
 </body>
 
 </html>

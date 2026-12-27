@@ -1,12 +1,14 @@
 function mkCtl(go, dm, dck,thm) {
   //local controller
-  ctl = {
+  const ctl = {
     go: go,
     dm: dm,
     init: function() {
       let df = document.importNode(document.querySelector('#Ctl_tem').content, true);
       this.el = df.querySelector('div.ctltop');
       this.crdsel = df.querySelector('div.crds');
+      this.crdsel.setAttribute('aria-label', tth[thm].n + ' cards');
+      this.el.classList.toggle('human', !!dm.human);
       df.querySelector('div.pname').innerHTML=tth[thm].n;
       this.el.classList.add("team" + go.team);
       document.getElementById('full').appendChild(this.el);
@@ -29,12 +31,20 @@ function mkCtl(go, dm, dck,thm) {
     addCard: function(cc) {
       let cd = cds[cc];
       let df = document.importNode(document.querySelector('#Card_tem').content, true);
-      let e = df.querySelector('div.card');
+      let e = df.querySelector('.card');
       e.gameAction = cc;
       let n = df.querySelector('span.name');
       if (curves[cc]) {
         let p = df.querySelector('path');
         p.setAttribute('d', decodeCurve(curves[cc][1].curve));
+        // Centre small spells and movement symbols in the same icon area.
+        const bounds = {B: '-34 20 48 40', S: '-29 12 56 56', D: '-45 16 84 84', J: '-45 16 90 90'};
+        if (bounds[cc]) df.querySelector('svg').setAttribute('viewBox', bounds[cc]);
+      } else {
+        // The tutor's oration has no combat sprite.
+        const bubble = df.querySelector('path');
+        bubble.setAttribute('class', 'speech');
+        bubble.setAttribute('d', 'M-22 70Q-42 65 -41 41Q-40 16 1 16Q40 15 41 41Q42 69 4 72L-27 88Z M-19 44h2 M-1 44h2 M17 44h2');
       }
       n.innerHTML = cd.t;
       e.onclick = () => {
@@ -52,17 +62,22 @@ function mkCtl(go, dm, dck,thm) {
         this.cardOut = null;
       }
       this.el.classList.add('active');
-      let ops = Array.from(this.el.querySelectorAll('div.card')).slice(0, 4);
-      console.log(ops);
+      let ops = Array.from(this.crdsel.children).slice(0, 4);
+      if (dm.human) ops.forEach(card => card.disabled = false);
       dm.choose(ops, (e) => {
+        if (!this.el.isConnected) return;
+        ops.forEach(card => card.disabled = true);
         e.classList.add("used");
         this.cardOut = e;
         this.el.classList.remove('active');
         responder(e.gameAction);
+        gs.hint();
       });
     },
     setCs: function() { //set variables for controls
-      this.el.style.setProperty("--hth", this.go.health + '%')
+      const health = Math.max(0, this.go.health);
+      this.el.style.setProperty("--hth", health + '%');
+      this.el.querySelector('.health').textContent = 'Health ' + health;
     }
   };
   ctl.init();
@@ -71,6 +86,7 @@ function mkCtl(go, dm, dck,thm) {
 
 function mkUserDm() {
   return {
+    human: true,
     choose: function(ops, res) {
       this.activeRes = (e) => {
         this.activeRes = null;
@@ -89,18 +105,18 @@ function mkUserDm() {
 }
 
 let MZt=[
-  "Welcome Apprentice - Click one of  the four 'move' cards on your side of the board (or use key indicated).",
-  "Well done. These cards allow you to control your position, try a few to see what they do",
-  "You lose if you fall off the back of the plyth so it's important to stay forward.",
-  "Now try dodge some incoming magic bolts!",
-  "You can also use a cast a shield spell to create a defence but it will only protect you next round.",
-  "And try casting your our bolts to attack me. I think you are getting the basics.",
+  "Welcome, apprentice. Choose a card to move your mage.",
+  "Good. Try moving forward, jumping or ducking.",
+  "Stay on the platform. Fall off the back and you lose!",
+  "Now try dodging my magic bolts!",
+  "Cast a shield now to block a bolt next round.",
+  "Try casting your own bolts to attack me.",
 
-  "Spells are faster at close quarters so many wizards prefer fighting as close as possible.",
-  "The Blast Spell is short range but deadly. Blasts spread up and down as they expand.",
-  "Use your shields carefully against them and control your range to your advantage.",
-  "Many a duel is won by an aggressive close quarters strategy pushing the opponent backwards.",
-  "So come at me lets see what you've learnt!"
+  "Move in close to give me less time to dodge.",
+  "Blasts spread up and down at close range.",
+  "Time your shields carefully to block a blast.",
+  "Push your opponent off the platform to win.",
+  "Come at me. Let’s see what you’ve learned!"
 ];
 
 function mkMZDm(off) {
@@ -108,6 +124,7 @@ function mkMZDm(off) {
   return {
     choose: function(ops, res) {
       setTimeout(() => {
+        if (!ops[0].isConnected) return;
         res(ops[0]);
         if (ops[0].gameAction=='1') {
           msg(MZt[ai+off],15000,"tut");
@@ -121,6 +138,7 @@ function mkAIDm(air, aif, ais, aia) {
   return {
     choose: function(ops, res) {
       setTimeout(() => {
+        if (!ops[0].isConnected) return;
         res(this.think(ops, res));
       }, Math.random() * 600);
     },

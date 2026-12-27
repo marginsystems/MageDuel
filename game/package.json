@@ -13,7 +13,7 @@
   "scripts": {
     "serve": "live-server",
     "serve-net": "http-server",
-    "min": "uglifyjs src/js/*.js --compress --output css-dist/scripts.min.js&&css-minify -f src/style.css"
+    "min": "uglifyjs src/js/*.js --compress --output css-dist/scripts.min.js && node export.js"
   },
   "author": "",
   "license": "ISC"

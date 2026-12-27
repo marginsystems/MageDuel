@@ -13,6 +13,8 @@ var gs={
     this.killgo.push(go);
   },
   start: function(p1dm,p2dm,p1d,p2d,p1t,p2t) {
+    document.getElementById('full').classList.add('duel');
+    document.getElementById('hint').textContent = 'Take your places';
     this.wel=document.getElementById('lines');
     this.wel.innerHTML="";
     this.go=[];
@@ -39,6 +41,22 @@ var gs={
       this.turn(); //start the first turn
     })
   },
+  leave: function() {
+    cancelAnimationFrame(this.frame);
+    this.p1.ctl.kill();
+    this.p2.ctl.kill();
+    this.wel.textContent = '';
+    showMenu(mainmenu);
+  },
+  hint: function() {
+    let text = 'Resolving spells…';
+    if (this.p1.ctl.dm.activeRes) {
+      text = this.p2.ctl.dm.activeRes ? 'Both players choose a card' : 'Choose a card below';
+    } else if (this.p2.ctl.dm.activeRes) {
+      text = 'Player 2, choose a card above';
+    }
+    document.getElementById('hint').textContent = text;
+  },
   addPlayer: function(team,dm,dck,th) {
     let go=this.add('A',team,team?600:500,10);
     dm.go=go;
@@ -61,6 +79,7 @@ var gs={
       p2d=true;
       if (p1d) this.doTurn();
     })
+    this.hint();
   },
   doTurn: function() {
     this.go.forEach(o=>o.prepTurn?o.prepTurn():0);
@@ -105,7 +124,11 @@ var gs={
     if (!winner) return false;
     let loser=(winner==this.p1)?this.p2:this.p1;
     //death animation for loser
-    msg("Victory Awarded",2000,"vic");
+    this.p1.ctl.setCs();
+    this.p2.ctl.setCs();
+    const result = winner.ctl.el.querySelector('.pname').textContent + ' wins!';
+    document.getElementById('hint').textContent = result;
+    msg(result,2000,"vic");
     if (tko) {
       loser.go.aQ.push({st:0, et:200, curve: [8,108,208,1008,1108,1208]});
       loser.go.aQ.push({st:200, et:400, curve: [8,104,201]});
@@ -180,9 +203,9 @@ var gs={
       if (!going) {
         after();
       } else
-        requestAnimationFrame(al)
+        this.frame = requestAnimationFrame(al)
     }
-    requestAnimationFrame(al);
+    this.frame = requestAnimationFrame(al);
   },
   doAnimate: function(go,t) {
     if (go.aQ&&go.aQ.length) {
@@ -235,42 +258,44 @@ function li(r,x1,x2)
   return (x1*(1-r)+x2*r);
 }
 
-let cam_w=1000,cam_cp=500,cam_ycp=200;
-
-function moveCam(cpe,we,ycpe,mt) {
-  let cpi=cam_cp;
-  let ycpi=cam_ycp;
-  let wi=cam_w;
-  let cam=document.getElementById('wld');
-  let ar=cam.clientHeight/cam.clientWidth;
-
-
-  let st=0;
-  let al=(ts)=>{
-    if (!st) st=ts-1;
-    let t=ts-st;
-    let r=t/mt;
-    if (r>1) r=1;
-    let w=li(r,wi,we);
-    let cp=li(r,cpi,cpe);
-    let ycp=li(r,ycpi,ycpe);
-    let h=w*ar;
-    cam.setAttribute("viewBox",(cp-w/2)+" "+(ycp-h/2)+" "+w+" "+h);
-    if (r<1)
-      requestAnimationFrame(al)
+// Keep the world in game units. Changing orientation only reframes the arena.
+let camera = { x: 500, y: 200, width: 1000 };
+let cameraFrame;
+function frameCamera() {
+  const world = document.getElementById('wld');
+  const aspect = world.clientHeight / world.clientWidth;
+  if (!isFinite(aspect) || aspect <= 0) return;
+  let w = camera.width;
+  if (matchMedia('(orientation: portrait)').matches) {
+    // Remove the space reserved for the landscape sidebars, leaving jump room.
+    w = Math.max(w - 185, 255 / aspect);
   }
-  requestAnimationFrame(al)
-  cam_cp=cpe;
-  cam_w=we;
-  cam_ycp=ycpe;
+  const h = w * aspect;
+  world.setAttribute('viewBox', [camera.x - w/2, camera.y - h/2, w, h].join(' '));
+}
+
+function moveCam(x, width, y, duration) {
+  cancelAnimationFrame(cameraFrame);
+  const from = camera;
+  const startTime = performance.now();
+  function step(time) {
+    const t = Math.max(0, Math.min(1, (time - startTime) / duration));
+    camera = { x: li(t,from.x,x), y: li(t,from.y,y), width: li(t,from.width,width) };
+    frameCamera();
+    if (t < 1) cameraFrame = requestAnimationFrame(step);
+  }
+  cameraFrame = requestAnimationFrame(step);
 }
 
 function start()
 {
-  if (!detectMobile()) { //swicth ont he filters and the keyboard
+  window.addEventListener('resize', frameCamera);
+  document.getElementById('leave').onclick = () => gs.leave();
+  if (!detectMobile()) {
     document.getElementById('full').classList.add('hi');
     document.getElementById('full').focus();
     document.getElementById('full').onkeydown=(e)=>{
+      if (!gs.p1 || !gs.p1.ctl.el.isConnected) return;
       switch (e.key) {
         case '1': return gs.p1.ctl.dm.activeKey?gs.p1.ctl.dm.activeKey(0):0;
         case 'q': return gs.p1.ctl.dm.activeKey?gs.p1.ctl.dm.activeKey(1):0;
@@ -284,7 +309,7 @@ function start()
     };
   }
 
-  //gs.start(mkMZDm(6),mkMZDm(6),"JBDFFSJBDFFSJBDFFS","BSCJD1F1C1DC1C1FDCSJCDCSJCDCSJCDCSJCDCSJC","p1","mz");
+  drawCrest();
   showMenu(startmenu);
 }
 
